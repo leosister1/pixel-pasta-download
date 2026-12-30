@@ -1,0 +1,23 @@
+# upload/* 브랜치의 조각을 합쳐 체크섬을 확인하고 릴리스로 올린다.
+name: release
+on:
+  push:
+    branches: ['upload/*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join and verify
+        run: |
+          cat parts/setup.part-* > PixelPastaPomodoro-Setup.exe
+          sha256sum -c parts/SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          VERSION="${BRANCH#upload/}"
+          gh release create "$VERSION" PixelPastaPomodoro-Setup.exe parts/SHA256SUMS --target main --title "Pixel Pasta Pomodoro $VERSION" --notes "Windows 10 이상 64비트용 설치 파일입니다."
